@@ -20,15 +20,14 @@ items:
   - id: tracy-episode
     title: "EQL demo on Tracy's Montessori episode, asked in the very world it ran in"
     branch: eql-demo/tracy-episode
-    repository: AICOR-Solutions/cramera
-    pull_request_number: 128
+    pull_request_number: 2
     track: scenes
     depends_on: []
     status: in progress
     recommended_model: sonnet
     kind: feature
     notes: >
-      Draft PR #128 on AICOR-Solutions/cramera from the fork's eql-demo/tracy-episode; now
+      Draft PR #2 on the fork (base main), promoted upstream as AICOR-Solutions/cramera#128; now
       follows CRAM main (spatial type, connection and keyword-only renames, names.py field
       renames). Its recorded world_history.json.gz names classes CRAM main removed
       (HomogeneousTransformationMatrix, Point3, Vector3, RevoluteConnection), so the scene

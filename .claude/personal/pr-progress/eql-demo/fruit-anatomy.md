@@ -1,6 +1,6 @@
 Plan
-- Fruit presets, a UML class diagram of the scene's annotation classes, see-through answers in the 3D view.
+- Fruits on the apartment's kitchen table, every part queryable and visible; class diagram of the fruit classes.
 Done
-- Bridge class diagram and fruit presets with 33 passing tests, browser UML view and x-ray highlights, demo recorder, docs with screenshots; draft PR #1 on the fork.
+- Presets, class diagram, see-through enclosures; a lit peel is cut open so only the peel glows (13fd823d7). Draft PR #1.
 Next
-- Smaller recording (apartment meshes are written per body, 683 MB) so the scene can be committed.
+- Shrink the 683 MB recording so the scene can be committed; #3 is stacked on top.

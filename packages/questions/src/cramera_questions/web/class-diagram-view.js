@@ -5,7 +5,7 @@
  * an open arrow. Choosing a class lights up its relatives and asks for its instances.
  */
 
-import { GraphDetailKey, GraphEdgeKey, GraphEdgeKind, GraphNodeKey, GraphViewKey, LegendEntryKey } from '../../protocol.js';
+import { AnswerColumn, GraphDetailKey, GraphEdgeKey, GraphEdgeKind, GraphNodeKey, GraphViewKey, LegendEntryKey, QueryAnswerKey } from '../../protocol.js';
 import { BoxSize, layClassesOut } from './class-diagram-layout.js';
 import { PALETTE_SIZE } from './graph-view.js';
 
@@ -48,6 +48,16 @@ const CONTROLS = Object.freeze({
   ZOOM_OUT: { TEXT: '−', LABEL: 'Zoom out' },
   FIT: { TEXT: '⤡', LABEL: 'Fit the diagram' },
 });
+
+/**
+ * The words of a query that can name a class.
+ */
+const IDENTIFIER = /[A-Za-z_][A-Za-z0-9_]*/g;
+
+/**
+ * How much room is left around the classes a query focuses on, as a share of their extent.
+ */
+const FOCUS_MARGIN = 0.15;
 
 /**
  * What the search box offers.
@@ -154,6 +164,7 @@ export class ClassDiagramView {
    */
   show(view) {
     this.#view = view;
+    this.#queried = null;
     this.#hidden.clear();
     this.#draw();
     this.#fit();
@@ -203,7 +214,7 @@ export class ClassDiagramView {
       if (!source || !destination) continue;
       const line = this.#edge(document, edge, source, destination);
       edgeLayer.append(line);
-      this.#drawn.edges.push({ line, source: edge[GraphEdgeKey.SOURCE], destination: edge[GraphEdgeKey.DESTINATION] });
+      this.#drawn.edges.push({ line, source: edge[GraphEdgeKey.SOURCE], destination: edge[GraphEdgeKey.DESTINATION], field: (edge[GraphEdgeKey.LABEL] ?? '').split(' ')[0] });
     }
     for (const [identity, box] of boxes) {
       const mark = this.#classBox(document, box, groups.indexOf(box.node[GraphNodeKey.GROUP]));
@@ -353,15 +364,97 @@ export class ClassDiagramView {
   }
 
   /**
-   * Light up a class, every class it specializes or that specializes it, and the classes
-   * of its parts and qualities; dim the rest.
-   * @param {string|null} identity The class, or null to light everything.
+   * What the last answered query is about, lit while no class is chosen: the classes it
+   * names, the classes of its answers and its words.
+   * @type {{named: Array<string>, answered: Array<string>, words: Set<string>}|null}
    */
-  #lightUp(identity) {
+  #queried = null;
+
+  /**
+   * Focus on what a query asks about, framing the view on it: the classes it names, the
+   * classes of its answers, the specializations leading from those to the named ones,
+   * and the parts and qualities the query's attributes reach.
+   * @param {string} code The asked query.
+   * @param {Object} answer Its answer document.
+   */
+  focusOnQuery(code, answer) {
+    if (!this.#view) return;
+    const words = new Set(code.match(IDENTIFIER) ?? []);
+    const answered = new Set((answer?.[QueryAnswerKey.ROWS] ?? []).map((row) => row[AnswerColumn.TYPE]).filter(Boolean));
+    const nodes = this.#view[GraphViewKey.NODES] ?? [];
+    const identities = (names) => nodes.filter((node) => names.has(node[GraphNodeKey.LABEL])).map((node) => node[GraphNodeKey.IDENTIFIER]);
+    this.#queried = { named: identities(words), answered: identities(answered), words };
+    this.#chosen = null;
+    const around = this.#lightUp(null);
+    if (around?.classes.size) this.#frame(around.classes);
+  }
+
+  /**
+   * @param {Array<string>} named The classes a query names.
+   * @param {Array<string>} answered The classes of its answers.
+   * @param {Set<string>} words Every word of the query, among them the attributes it follows.
+   * @returns {{named: Array<string>, classes: Set<string>, edges: Set<Object>}} The query's
+   *   classes with the specializations between them and the relationships it follows.
+   */
+  #neighbourhood(named, answered, words) {
+    const { edges } = this.#drawn;
+    const generalizations = edges.filter((edge) => edge.line.classList.contains(GraphEdgeKind.GENERALIZATION));
+    const ancestors = (identity) => {
+      const found = new Set();
+      const pending = [identity];
+      while (pending.length) {
+        const current = pending.pop();
+        for (const edge of generalizations) {
+          if (edge.source !== current || found.has(edge.destination)) continue;
+          found.add(edge.destination);
+          pending.push(edge.destination);
+        }
+      }
+      return found;
+    };
+    const namedSet = new Set(named);
+    const classes = new Set([...named, ...answered]);
+    for (const identity of answered) {
+      for (const ancestor of ancestors(identity)) {
+        const above = ancestors(ancestor);
+        if (namedSet.has(ancestor) || [...above].some((other) => namedSet.has(other))) classes.add(ancestor);
+      }
+    }
+    const lit = new Set(generalizations.filter((edge) => classes.has(edge.source) && classes.has(edge.destination)));
+    const reachable = new Set([...classes].flatMap((identity) => [identity, ...ancestors(identity)]));
+    for (const edge of edges) {
+      if (lit.has(edge) || !reachable.has(edge.source) || !words.has(edge.field)) continue;
+      lit.add(edge);
+      classes.add(edge.source);
+      classes.add(edge.destination);
+    }
+    return { named: [...namedSet, ...answered], classes, edges: lit };
+  }
+
+  /**
+   * Light up classes, every class each specializes or that specializes it, and the classes
+   * of their parts and qualities; dim the rest. With no class, light what the last query
+   * is about, or everything when no query focused any.
+   * @param {...string} identities The classes.
+   * @returns {{named: Array<string>, classes: Set<string>, edges: Set<Object>}|null} What
+   *   the last query is about, when that is what is lit.
+   */
+  #lightUp(...identities) {
     const { boxes, edges } = this.#drawn;
-    this.#drawing.classList.toggle('focused', identity !== null);
-    if (identity === null) return;
-    const related = new Set([identity]);
+    const chosen = identities.filter((identity) => identity !== null && identity !== undefined);
+    const around = !chosen.length && this.#queried ? this.#neighbourhood(this.#queried.named, this.#queried.answered, this.#queried.words) : null;
+    if (around?.classes.size) {
+      this.#drawing.classList.add('focused');
+      for (const [key, mark] of boxes) {
+        mark.classList.toggle('related', around.classes.has(key));
+        mark.classList.toggle('chosen', around.named.includes(key));
+      }
+      for (const edge of edges) edge.line.classList.toggle('related', around.edges.has(edge));
+      return around;
+    }
+    this.#drawing.classList.toggle('focused', chosen.length > 0);
+    if (!chosen.length) return null;
+    const related = new Set(chosen);
     const follow = (start, forward) => {
       const pending = [start];
       while (pending.length) {
@@ -375,8 +468,10 @@ export class ClassDiagramView {
         }
       }
     };
-    follow(identity, true);
-    follow(identity, false);
+    for (const identity of chosen) {
+      follow(identity, true);
+      follow(identity, false);
+    }
     const lineage = new Set(related);
     for (const edge of edges) {
       const isGeneralization = edge.line.classList.contains(GraphEdgeKind.GENERALIZATION);
@@ -384,9 +479,30 @@ export class ClassDiagramView {
     }
     for (const [key, mark] of boxes) {
       mark.classList.toggle('related', related.has(key));
-      mark.classList.toggle('chosen', key === identity);
+      mark.classList.toggle('chosen', chosen.includes(key));
     }
     for (const edge of edges) edge.line.classList.toggle('related', related.has(edge.source) && related.has(edge.destination) && (lineage.has(edge.source) || lineage.has(edge.destination)));
+    return null;
+  }
+
+  /**
+   * Frame the view on classes.
+   * @param {Set<string>} identities The classes to show.
+   */
+  #frame(identities) {
+    const marks = [...identities].map((identity) => this.#drawn.boxes.get(identity)).filter(Boolean);
+    if (!marks.length) return;
+    const extent = marks.reduce((box, mark) => {
+      const bounds = mark.getBBox();
+      const matrix = mark.transform.baseVal.consolidate()?.matrix;
+      const left = (matrix?.e ?? 0) + bounds.x;
+      const top = (matrix?.f ?? 0) + bounds.y;
+      return [Math.min(box[0], left), Math.min(box[1], top), Math.max(box[2], left + bounds.width), Math.max(box[3], top + bounds.height)];
+    }, [Infinity, Infinity, -Infinity, -Infinity]);
+    const width = extent[2] - extent[0];
+    const height = extent[3] - extent[1];
+    this.#box = [extent[0] - width * FOCUS_MARGIN, extent[1] - height * FOCUS_MARGIN, width * (1 + 2 * FOCUS_MARGIN), height * (1 + 2 * FOCUS_MARGIN)];
+    this.#drawing.setAttribute('viewBox', this.#box.join(' '));
   }
 
   /**

@@ -1,0 +1,51 @@
+schema_version: 1
+id: eql-demo
+title: "The cramera EQL demo: ask a recorded or live CRAM world in the entity query language"
+description: >
+  cramera's entity query demo over CRAM worlds: Tracy's Montessori episode replayed in the
+  world it ran in, and fruits with their whole anatomy on the apartment's kitchen table,
+  with match-pattern presets, see-through answers and the annotation classes drawn as a
+  UML class diagram. The CRAM side is tracked in the CRAM fork's plan
+  cramera-eql-demo-scenes.
+default_repository: AbdelrhmanBassiouny/cramera
+focus: [phd]
+waves:
+  - id: demo
+    name: The EQL demo
+tracks:
+  - id: scenes
+    name: Scenes asked in EQL
+    wave: demo
+items:
+  - id: tracy-episode
+    title: "EQL demo on Tracy's Montessori episode, asked in the very world it ran in"
+    branch: eql-demo/tracy-episode
+    repository: AICOR-Solutions/cramera
+    pull_request_number: 128
+    track: scenes
+    depends_on: []
+    status: in progress
+    recommended_model: sonnet
+    kind: feature
+    notes: >
+      Draft PR #128 on AICOR-Solutions/cramera from the fork's eql-demo/tracy-episode; now
+      follows CRAM main (spatial type, connection and keyword-only renames, names.py field
+      renames). Its recorded world_history.json.gz names classes CRAM main removed
+      (HomogeneousTransformationMatrix, Point3, Vector3, RevoluteConnection), so the scene
+      no longer replays until those are translated or the scene is re-recorded.
+    blockers:
+      - "tracy_shape_sorting's world history stores classes CRAM main removed; replay fails with ClassNotFoundError"
+  - id: fruit-anatomy
+    title: "Fruit anatomy: query every part of the fruits, see through to seeds and pits, and draw the classes as UML"
+    branch: eql-demo/fruit-anatomy
+    pull_request_number: 1
+    track: scenes
+    depends_on: [tracy-episode]
+    status: in progress
+    recommended_model: sonnet
+    kind: feature
+    notes: >
+      Draft PR #1 on the fork, stacked on eql-demo/tracy-episode. Fruit presets, the classes
+      graph view (UML class diagram from the classes themselves), see-through enclosures of
+      highlighted parts, camera focus on answers, cramera_bridge.demos.fruit_anatomy. The
+      683 MB recording is not committed; the apartment meshes are written per body.

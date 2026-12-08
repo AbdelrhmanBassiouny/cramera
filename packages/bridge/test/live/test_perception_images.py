@@ -24,11 +24,13 @@ from cramera_bridge.live.perception_images import (
 )
 from cramera_bridge.performing import TaskContext
 from cramera_protocol.bundle.scene import PerceptionImageSource
-from cramph.data_types import LifeCycleValues
+from cramph.data_types import LifeCycleValue
 from semantic_digital_twin.datastructures.field_of_view import FieldOfView
 from semantic_digital_twin.datastructures.prefixed_name import PrefixedName
 from semantic_digital_twin.exceptions import MissingDefaultCameraError
-from krrood_spatial_math.spatial_types import HomogeneousTransformationMatrix
+from krrood_spatial_math.spatial_types import (
+    HomogeneousTransformationMatrix3Dimensional,
+)
 from semantic_digital_twin.world import World
 from semantic_digital_twin.world_description.connections import FixedConnection
 from semantic_digital_twin.world_description.geometry import Box, Color, Scale
@@ -50,7 +52,7 @@ class ForwardCamera:
     Stands in for a robot's camera: it looks along the world's x axis from the root.
     """
 
-    root_T_forward_view: HomogeneousTransformationMatrix
+    root_T_forward_view: HomogeneousTransformationMatrix3Dimensional
     """
     The camera's pose, its x axis along the direction it looks.
     """
@@ -83,7 +85,7 @@ class CameraRobot:
         :raises MissingDefaultCameraError: When the robot has none.
         """
         if self.camera is None:
-            raise MissingDefaultCameraError(type(self))
+            raise MissingDefaultCameraError(robot=type(self))
         return self.camera
 
 
@@ -109,21 +111,24 @@ class BoxWorld:
         :return: A new world.
         """
         world = World()
-        root = Body(name=PrefixedName("map"))
+        root = Body(name=PrefixedName(name="map"))
         shapes = ShapeCollection(
             shapes=[
-                Box(scale=Scale(0.2, 0.4, 0.4), color=Color.from_rgba(0.8, 0.1, 0.1))
+                Box(
+                    scale=Scale(x=0.2, y=0.4, z=0.4),
+                    color=Color.from_rgba(red=0.8, green=0.1, blue=0.1),
+                )
             ]
         )
-        box = Body(name=PrefixedName("box"), visual=shapes, collision=shapes)
+        box = Body(name=PrefixedName(name="box"), visual=shapes, collision=shapes)
         with world.modify_world():
-            world.add_kinematic_structure_entity(root)
+            world.add_kinematic_structure_entity(kinematic_structure_entity=root)
             world.add_connection(
-                FixedConnection(
+                connection=FixedConnection(
                     parent=root,
                     child=box,
-                    parent_T_connection_expression=HomogeneousTransformationMatrix.from_xyz_rpy(
-                        2.0, 0.8, 0.8
+                    parent_T_connection_expression=HomogeneousTransformationMatrix3Dimensional.from_xyz_rpy(
+                        x=2.0, y=0.8, z=0.8
                     ),
                 )
             )
@@ -135,8 +140,8 @@ class BoxWorld:
         """
         return CameraRobot(
             ForwardCamera(
-                HomogeneousTransformationMatrix.from_xyz_rpy(
-                    0.0, 0.0, 0.0, reference_frame=self.world.root
+                HomogeneousTransformationMatrix3Dimensional.from_xyz_rpy(
+                    x=0.0, y=0.0, z=0.0, reference_frame=self.world.root
                 )
             )
         )
@@ -223,7 +228,7 @@ def test_a_robot_without_a_default_camera_takes_no_images(boxes):
 def test_a_camera_that_sees_nothing_takes_no_images(boxes):
     away = CameraRobot(
         ForwardCamera(
-            HomogeneousTransformationMatrix.from_xyz_rpy(
+            HomogeneousTransformationMatrix3Dimensional.from_xyz_rpy(
                 yaw=np.pi, reference_frame=boxes.world.root
             )
         )
@@ -253,7 +258,7 @@ def detection(kitchen, robot_world) -> SmallPlan:
     return detecting(TaskContext(robot_world.world, robot_world.robot), query)
 
 
-def ended(publisher, detection: SmallPlan, life_cycle: LifeCycleValues):
+def ended(publisher, detection: SmallPlan, life_cycle: LifeCycleValue):
     """
     Run a perception step to its end, and publish the plan again as the tick it ended in
     does.
@@ -270,7 +275,7 @@ def ended(publisher, detection: SmallPlan, life_cycle: LifeCycleValues):
 def test_a_perception_step_lists_its_images_once_it_ended(publisher, camera, detection):
     publisher.begin_plan(detection.executor)
     assert publisher.current_plan().nodes[-1].images == []
-    step = ended(publisher, detection, LifeCycleValues.SUCCEEDED)
+    step = ended(publisher, detection, LifeCycleValue.SUCCEEDED)
     (image,) = step.images
     assert (image.title, image.source) == ("Annotator", PerceptionImageSource.ROBOKUDO)
     assert camera.starts == 1
@@ -279,7 +284,7 @@ def test_a_perception_step_lists_its_images_once_it_ended(publisher, camera, det
 
 
 def test_a_failed_perception_step_still_shows_what_it_saw(publisher, camera, detection):
-    step = ended(publisher, detection, LifeCycleValues.FAILED)
+    step = ended(publisher, detection, LifeCycleValue.FAILED)
     assert step.perceived == []
     assert len(step.images) == 1
 
@@ -292,7 +297,7 @@ def test_an_image_no_step_took_is_not_found(publisher, camera):
 def test_the_recording_keeps_the_images_as_files(
     publisher, camera, detection, tmp_path
 ):
-    ended(publisher, detection, LifeCycleValues.SUCCEEDED)
+    ended(publisher, detection, LifeCycleValue.SUCCEEDED)
     (plan,) = publisher.plan.performed_plans()
     LiveBundleWriter.perception_images([plan], tmp_path)
     (root,) = PlanTrees(plan=publisher.current_plan(), robot=None).roots()

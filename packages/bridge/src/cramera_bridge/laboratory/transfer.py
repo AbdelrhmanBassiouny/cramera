@@ -23,13 +23,15 @@ from coraplex.plans.plan import Plan
 from coraplex.plans.plan_node import MotionNode
 from coraplex.robot_plans.actions.core.pick_up import PickUpAction
 from coraplex.robot_plans.actions.core.placing import PlaceAction
-from giskardpy.motion_statechart.data_types import LifeCycleValues
+from giskardpy.motion_statechart.data_types import LifeCycleValue
 from krrood.entity_query_language.factories import an, entity, the, variable
 from semantic_digital_twin.callbacks.callback import StateChangeCallback
 from semantic_digital_twin.specifications.robots import RobotSpecification
 from semantic_digital_twin.robots.pr2 import PR2
 from semantic_digital_twin.semantic_annotations.semantic_annotations import Handle
-from krrood_spatial_math.spatial_types import HomogeneousTransformationMatrix
+from krrood_spatial_math.spatial_types import (
+    HomogeneousTransformationMatrix3Dimensional,
+)
 from semantic_digital_twin.world import World
 from semantic_digital_twin.world_description.world_entity import Body
 
@@ -498,7 +500,7 @@ class VesselTransferDemo(VesselTaskDemo):
         if (
             len(nodes) != 2 * SINGLE_ACTION
             or any(not action for action in motions)
-            or any(status is not LifeCycleValues.SUCCEEDED for status in statuses)
+            or any(status is not LifeCycleValue.SUCCEEDED for status in statuses)
         ):
             raise TaskFailed(
                 TransferFailure.ACTIONS.value.format(
@@ -519,7 +521,7 @@ class VesselTransferDemo(VesselTaskDemo):
             environment=environment,
             robot=RobotSpecification(
                 semantic_annotation_type=PR2,
-                odom_T_robot_start=HomogeneousTransformationMatrix.from_xyz_rpy(
+                odom_T_robot_start=HomogeneousTransformationMatrix3Dimensional.from_xyz_rpy(
                     x=x, y=y, yaw=heading
                 ),
             ),

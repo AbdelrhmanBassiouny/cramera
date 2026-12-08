@@ -24,8 +24,10 @@ from cramera_bridge.live.activity import SimulationActivity
 from cramera_bridge.robots import RobotParts
 from cramera_protocol.live_messages import TeleoperationRequest
 from semantic_digital_twin.datastructures.definitions import GripperState
-from semantic_digital_twin.spatial_computations.ik_solver import IKSolverException
-from krrood_spatial_math.spatial_types import HomogeneousTransformationMatrix
+from krrood_spatial_math.spatial_types import (
+    HomogeneousTransformationMatrix3Dimensional,
+)
+from semantic_digital_twin.world import World as SemanticWorld
 
 if TYPE_CHECKING:
     from semantic_digital_twin.robots.robot_parts import AbstractRobot, Arm
@@ -47,6 +49,12 @@ WORKSPACE_HALF_EXTENT_METRES = 0.2
 How far a target may lie from where the tool frame stood when hand control started,
 along each axis of the arm's root frame; the request's coordinates from -1 to 1 span
 this box.
+"""
+
+SOLVES_INVERSE_KINEMATICS = hasattr(SemanticWorld, "compute_inverse_kinematics")
+"""
+Whether the CRAM workspace's worlds solve inverse kinematics, which hand control needs;
+CRAM removed the solver after 26.10.
 """
 
 INVERSE_KINEMATICS_ITERATIONS = 60
@@ -115,7 +123,7 @@ class ServoedArm:
         """
         return NumericPose.of_matrix(
             self.world.compute_forward_kinematics_np(
-                self.arm.root, self.arm.end_effector.tool_frame
+                root=self.arm.root, tip=self.arm.end_effector.tool_frame
             )
         )
 
@@ -138,20 +146,24 @@ class ServoedArm:
         if distance > MAXIMUM_STEP_METRES:
             step = step / distance * MAXIMUM_STEP_METRES
         stepped = current + step
-        target = HomogeneousTransformationMatrix.from_xyz_quaternion(
-            *stepped, *self.orientation, reference_frame=self.arm.root
+        target = HomogeneousTransformationMatrix3Dimensional.from_xyz_quaternion(
+            pos_x=stepped[0],
+            pos_y=stepped[1],
+            pos_z=stepped[2],
+            quat_x=self.orientation[0],
+            quat_y=self.orientation[1],
+            quat_z=self.orientation[2],
+            quat_w=self.orientation[3],
+            reference_frame=self.arm.root,
         )
-        # an unreachable step is an expected outcome of hand control, which the solver
-        # reports only by raising; the arm then keeps its pose for this tick
-        try:
-            solution = self.world.compute_inverse_kinematics(
-                self.arm.root,
-                self.arm.end_effector.tool_frame,
-                target,
-                max_iterations=INVERSE_KINEMATICS_ITERATIONS,
-            )
-        except IKSolverException:
+        if not SOLVES_INVERSE_KINEMATICS:
             return False
+        solution = self.world.compute_inverse_kinematics(
+            self.arm.root,
+            self.arm.end_effector.tool_frame,
+            target,
+            max_iterations=INVERSE_KINEMATICS_ITERATIONS,
+        )
         for degree_of_freedom, value in solution.items():
             self.world.state[degree_of_freedom.id].position = value
         return True
@@ -165,12 +177,12 @@ class ServoedArm:
         """
         end_effector = self.arm.end_effector
         if not (
-            end_effector.has_joint_state_of_type(GripperState.OPEN)
-            and end_effector.has_joint_state_of_type(GripperState.CLOSE)
+            end_effector.has_joint_state_of_type(state_type=GripperState.OPEN)
+            and end_effector.has_joint_state_of_type(state_type=GripperState.CLOSE)
         ):
             return False
-        opened = end_effector.get_joint_state_by_type(GripperState.OPEN)
-        closed = end_effector.get_joint_state_by_type(GripperState.CLOSE)
+        opened = end_effector.get_joint_state_by_type(state_type=GripperState.OPEN)
+        closed = end_effector.get_joint_state_by_type(state_type=GripperState.CLOSE)
         closed_values = {
             connection: value
             for connection, value in zip(closed.connections, closed.target_values)

@@ -68,6 +68,11 @@ items:
     title: "Toggleable labels and relationship arrows in the 3D viewer, pointing at what a query answers"
     branch: null
     track: scenes
+    notes: >
+      A viewer layer, off by default, that labels each answered object with its class and draws the
+      query's relationships (for example fruit -> pit, peel -> physical_thickness) as arrows between
+      the lit objects in the 3D scene. Builds on question:answered from query-focused-diagram; its
+      own PR, stacked on eql-demo/query-focused-diagram.
     depends_on: []
     status: not started
     recommended_model: opus

@@ -73,7 +73,7 @@ class ViewerEvent(StrEnum):
 
     QUESTION_ANSWERED = "question:answered"
     """
-    An answer arrived.
+    An answer arrived; the payload is the asked query's code and its answer document.
     """
 
     LIVE_CONNECTED = "live:connected"

@@ -74,3 +74,14 @@ qualities. Choosing it also asks for its instances, for example `an(Apple)`, so 
 glow in the scene. The legend shows and hides groups, and the search box finds a class.
 
 ![Apple's lineage, parts and qualities](images/fruit-anatomy/apple-lineage.png)
+
+## The class diagram follows the query
+
+Each answered query focuses the Classes tab on what it asks about: the classes it names,
+the classes of its answers, the specializations leading from those to the named ones, and
+the part and quality relationships its attributes follow. The rest dims, and the view
+frames the lit classes. Asking `a(Fruit)(pit=a(Pit))` lights `Avocado` and `Peach`, their
+path up to `Fruit`, and `HasPit` with its `pit` composition to `Pit`. Hovering or choosing a
+class still lights that class's whole lineage instead.
+
+![The diagram after asking which fruits have a pit](images/fruit-anatomy/diagram-follows-query.png)

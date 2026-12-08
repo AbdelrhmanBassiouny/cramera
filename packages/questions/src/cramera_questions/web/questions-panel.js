@@ -317,6 +317,7 @@ export class QuestionsPanel {
     const answer = await this.#client.query(this.#scene, code, scope, frame).catch((error) => ({ [QueryAnswerKey.OK]: false, [QueryAnswerKey.ERROR]: error.message }));
     this.#showReading(answer[QueryAnswerKey.VERBALIZATION] ?? reading);
     this.#answer.show(answer);
+    this.#bus.publish(ViewerEvent.QUESTION_ANSWERED, { code, answer });
     const highlighted = answer[QueryAnswerKey.HIGHLIGHT] ?? [];
     this.#bus.publish(ViewerEvent.ENTITY_HIGHLIGHTED, highlighted);
     if (highlighted.length) this.#bus.publish(ViewerEvent.FOCUS_REQUESTED, highlighted);

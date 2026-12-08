@@ -92,6 +92,7 @@ export class GraphPanel {
       : new GraphView(document, (identity) => bus.publish(ViewerEvent.ENTITY_HIGHLIGHTED, [identity]));
     this.element.append(this.#graph.element, this.#message);
     bus.subscribe(ViewerEvent.FRAME_CHANGED, (frame) => this.showFrame(frame));
+    if (this.#graph instanceof ClassDiagramView) bus.subscribe(ViewerEvent.QUESTION_ANSWERED, ({ code, answer }) => this.#graph.focusOnQuery(code, answer));
   }
 
   /**

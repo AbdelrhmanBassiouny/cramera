@@ -15,12 +15,16 @@ from cramera_bridge.geometry import NumericPose
 from cramera_bridge.questions.desk import QuestionDesk
 from cramera_bridge.questions.highlights import HighlightKeys, ValueFormat
 from cramera_bridge.questions.knowledge import QueryDomain, QueryableKnowledge
+from cramera_bridge.questions.fruit_questions import FruitQuestions
 from cramera_bridge.questions.presets import EntityListing, Preset, RobotQuestions
 from cramera_bridge.questions.workspace_classes import WorkspaceClassIndex
 from cramera_protocol.questions import QueryScope
 from semantic_digital_twin.robots.robot_parts import AbstractRobot, Arm
 from semantic_digital_twin.semantic_annotations.mixins import HasSupportingSurface
-from semantic_digital_twin.semantic_annotations.semantic_annotations import Handle
+from semantic_digital_twin.semantic_annotations.semantic_annotations import (
+    Fruit,
+    Handle,
+)
 from krrood_spatial_math.spatial_types import (
     HomogeneousTransformationMatrix3Dimensional,
     Point3Dimensional,
@@ -225,7 +229,7 @@ class WorldKnowledge:
     def presets(self) -> List[Preset]:
         """
         :return: The robot questions suited to the world's robots, then the questions
-            about annotations the world holds.
+            about annotations the world holds, and about its fruits when it holds any.
         """
         presets = RobotQuestions(
             len(
@@ -249,6 +253,8 @@ class WorldKnowledge:
                 semantic_annotation_type=annotation_type
             )
         )
+        if self.world.get_semantic_annotations_by_type(semantic_annotation_type=Fruit):
+            presets.extend(FruitQuestions().presets())
         return presets
 
 

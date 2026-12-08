@@ -951,6 +951,12 @@ class GraphViewName(StrEnum):
     The robot's kinematic tree.
     """
 
+    CLASSES = "classes"
+    """
+    The classes of the scene's semantic annotations as a class diagram: what each class
+    specializes, the parts it is composed of and the qualities it has.
+    """
+
 
 class GraphLayout(StrEnum):
     """
@@ -988,6 +994,21 @@ class GraphEdgeKind(StrEnum):
     A type or dependency relation, drawn dashed.
     """
 
+    GENERALIZATION = "generalization"
+    """
+    A class specializing another, from the specialized class to the general one.
+    """
+
+    COMPOSITION = "composition"
+    """
+    A whole composed of parts, from the class of the whole to the class of its parts.
+    """
+
+    ASSOCIATION = "association"
+    """
+    A class bearing a quality, from the bearer's class to the quality's class.
+    """
+
 
 class GraphNodeKey(StrEnum):
     """
@@ -1022,6 +1043,26 @@ class GraphNodeKey(StrEnum):
     KIND = "kind"
     """
     The class name the node was made from.
+    """
+
+    QUERY = "query"
+    """
+    The query asking for the node's instances.
+    """
+
+    ATTRIBUTES = "attributes"
+    """
+    The attributes a class declares, as a class diagram lists them.
+    """
+
+    INSTANCES = "instances"
+    """
+    How many of the scene's entities are of exactly the node's class.
+    """
+
+    STEREOTYPE = "stereotype"
+    """
+    The kind of class a class diagram writes above the node's label, such as a mixin.
     """
 
     PARENT = "parent"
@@ -1064,6 +1105,28 @@ class GraphNode(JsonDocument):
     kind: Optional[str] = document_field(GraphNodeKey.KIND, default=None)
     """
     The class name the node was made from, for nodes of a tree.
+    """
+
+    query: Optional[str] = document_field(GraphNodeKey.QUERY, default=None)
+    """
+    The query asking for the node's instances, asked when the node is chosen.
+    """
+
+    attributes: List[str] = document_field(
+        GraphNodeKey.ATTRIBUTES, default_factory=list
+    )
+    """
+    The attributes a class declares, as a class diagram lists them.
+    """
+
+    instances: int = document_field(GraphNodeKey.INSTANCES, default=0)
+    """
+    How many of the scene's entities are of exactly the node's class.
+    """
+
+    stereotype: Optional[str] = document_field(GraphNodeKey.STEREOTYPE, default=None)
+    """
+    The kind of class a class diagram writes above the node's label, such as a mixin.
     """
 
     parent: Optional[str] = document_field(GraphNodeKey.PARENT, default=None)

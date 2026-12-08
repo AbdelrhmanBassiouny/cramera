@@ -12,7 +12,7 @@ from typing_extensions import Dict, Optional
 
 from cramera.scenes import SceneCatalog
 from cramera_bridge.questions.desk import QuestionDesk
-from cramera_bridge.questions.graph.views import GraphViews
+from cramera_bridge.questions.graph.catalog import GraphViews
 from cramera_bridge.questions.recorded.bundle import BundleReader, RecordedBundle
 from cramera_bridge.questions.recorded.knowledge_base import RecordedKnowledge
 from cramera_bridge.questions.live import WorldVariable

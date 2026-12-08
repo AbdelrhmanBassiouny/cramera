@@ -12,11 +12,11 @@ from cramera_protocol.bundle.scene import PartRole, RobotPart
 from cramera_protocol.questions import GraphEdgeKind, GraphLayout, GraphViewName
 from cramera_bridge.questions.exceptions import DuplicateGraphNode, UnknownGraphView
 from cramera_bridge.questions.graph.builder import GraphBuilder
+from cramera_bridge.questions.graph.catalog import GraphViews
 from cramera_protocol.bundle.scene import PlanNodeKind
 from cramera_bridge.questions.graph.views import (
     PLAN_NODE_GROUPS,
     GraphText,
-    GraphViews,
     KinematicsGroup,
     KnowledgeGroup,
     PlanNodeGroup,

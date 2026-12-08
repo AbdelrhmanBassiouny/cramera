@@ -61,6 +61,11 @@ class ViewerEvent(StrEnum):
     The camera should glide onto entities and regions; the payload lists their keys.
     """
 
+    QUERY_REQUESTED = "query:requested"
+    """
+    A query should be written into the query box and asked; the payload is its code.
+    """
+
     QUESTION_ASKED = "question:asked"
     """
     A question or query was submitted.

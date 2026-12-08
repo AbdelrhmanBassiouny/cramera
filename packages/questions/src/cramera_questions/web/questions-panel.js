@@ -204,6 +204,7 @@ export class QuestionsPanel {
       this.#frame = frame;
       this.#showMoment();
     });
+    bus.subscribe(ViewerEvent.QUERY_REQUESTED, (query) => this.run(query, this.#scope.value));
     const body = document.createElement('div');
     body.className = 'console-body';
     this.#reading = document.createElement('p');
@@ -297,7 +298,7 @@ export class QuestionsPanel {
   }
 
   /**
-   * Run a query and show its answer, lighting up what it names.
+   * Run a query and show its answer, lighting up what it names and gliding onto it.
    * @param {string} code The query.
    * @param {string} scope The `QueryScope` it ranges over.
    * @param {Object|null} reading The query read back in English, if known beforehand.
@@ -316,7 +317,9 @@ export class QuestionsPanel {
     const answer = await this.#client.query(this.#scene, code, scope, frame).catch((error) => ({ [QueryAnswerKey.OK]: false, [QueryAnswerKey.ERROR]: error.message }));
     this.#showReading(answer[QueryAnswerKey.VERBALIZATION] ?? reading);
     this.#answer.show(answer);
-    this.#bus.publish(ViewerEvent.ENTITY_HIGHLIGHTED, answer[QueryAnswerKey.HIGHLIGHT] ?? []);
+    const highlighted = answer[QueryAnswerKey.HIGHLIGHT] ?? [];
+    this.#bus.publish(ViewerEvent.ENTITY_HIGHLIGHTED, highlighted);
+    if (highlighted.length) this.#bus.publish(ViewerEvent.FOCUS_REQUESTED, highlighted);
   }
 
   /**

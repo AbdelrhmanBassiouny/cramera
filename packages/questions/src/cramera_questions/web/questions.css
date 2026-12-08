@@ -107,3 +107,32 @@
 .query-hints .hint-name { color: var(--text, #e6edf3); }
 .query-hints .hint-detail { overflow: hidden; text-overflow: ellipsis; color: var(--text-faint, #8a94a6); font-size: 11px; }
 .query-moment { margin: 6px 0 0; font-size: 12px; color: #2dd4bf; }
+
+/* %% class diagram */
+
+.class-diagram svg { background: radial-gradient(circle at 50% 0%, rgb(57 213 200 / 0.05), transparent 60%); }
+.class-search { position: absolute; left: 56px; top: 12px; z-index: 6; width: 180px; padding: 6px 10px; font-size: 12px; color: var(--text); background: var(--overlay); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.class-search:focus { outline: none; border-color: var(--accent); }
+.uml-class { cursor: pointer; transition: opacity 160ms ease; }
+.uml-class:focus { outline: none; }
+.uml-body { fill: var(--surface-raised, #151c27); stroke: var(--series-color); stroke-width: 1.2; }
+.uml-header { fill: color-mix(in srgb, var(--series-color) 22%, transparent); }
+.uml-class.instantiated .uml-body { stroke-width: 2.2; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--series-color) 45%, transparent)); }
+.uml-name { font: 600 12px var(--font); fill: var(--text); text-anchor: middle; pointer-events: none; }
+.uml-stereotype { font: italic 9.5px var(--font); fill: var(--text-muted); text-anchor: middle; pointer-events: none; }
+.uml-attribute { font: 10.5px var(--mono); fill: var(--text-muted); pointer-events: none; }
+.uml-divider { stroke: var(--series-color); stroke-opacity: 0.6; }
+.uml-count { fill: var(--series-color); stroke: var(--page); stroke-width: 2; }
+.uml-count-text { font: 700 10px var(--font); fill: var(--page); text-anchor: middle; pointer-events: none; }
+.uml-edge line { stroke: var(--text-faint); stroke-width: 1.1; fill: none; transition: opacity 160ms ease; }
+.uml-edge.composition line { stroke: #ffb648; }
+.uml-edge.association line { stroke: #b98cff; stroke-dasharray: 5 3; }
+.uml-marker { stroke: var(--text-faint); stroke-width: 1.1; }
+.uml-marker.hollow { fill: var(--page); }
+.uml-marker.filled { fill: #ffb648; stroke: #ffb648; }
+.uml-edge-label { font: 9.5px var(--mono); fill: var(--text-muted); text-anchor: middle; paint-order: stroke; stroke: var(--page); stroke-width: 3px; pointer-events: none; }
+.focused .uml-class:not(.related) { opacity: 0.18; }
+.focused .uml-edge:not(.related) { opacity: 0.08; }
+.uml-class.chosen .uml-body { stroke-width: 3; }
+.class-diagram .legend li { cursor: pointer; }
+.class-diagram .legend li.hidden-group { opacity: 0.4; text-decoration: line-through; }

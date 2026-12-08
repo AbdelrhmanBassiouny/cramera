@@ -5,7 +5,7 @@ The views of a recorded scene's knowledge graph.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import StrEnum
 
 from typing_extensions import Dict, List, Optional
@@ -18,7 +18,6 @@ from cramera_protocol.questions import (
     GraphViewName,
     LegendEntry,
 )
-from cramera_bridge.questions.exceptions import UnknownGraphView
 from cramera_bridge.questions.graph.builder import GraphBuilder
 from cramera_bridge.questions.recorded.knowledge_base import (
     NAME_SEPARATOR,
@@ -444,34 +443,3 @@ class KinematicTree(GraphViewBuilder):
             robot model's links with or without it independently.
         """
         return link.rsplit(NAME_SEPARATOR, 1)[-1]
-
-
-@dataclass(frozen=True)
-class GraphViews:
-    """
-    The view builders by the name of the view they build.
-    """
-
-    builders: List[GraphViewBuilder] = field(
-        default_factory=lambda: [
-            KnowledgeOverview(),
-            PlanTree(),
-            RecordedStatechartView(),
-            KinematicTree(),
-        ]
-    )
-    """
-    The builders.
-    """
-
-    def build(self, name: str, knowledge: RecordedKnowledge) -> GraphView:
-        """
-        :param name: A view name, a :class:`GraphViewName` value.
-        :param knowledge: The entities of the recorded scene.
-        :return: The view.
-        :raises UnknownGraphView: When no builder builds a view of that name.
-        """
-        for builder in self.builders:
-            if builder.view_name().value == name:
-                return builder.build(knowledge)
-        raise UnknownGraphView(name)

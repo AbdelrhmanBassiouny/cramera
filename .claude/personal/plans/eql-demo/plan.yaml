@@ -44,10 +44,13 @@ items:
     recommended_model: sonnet
     kind: feature
     notes: >
-      Draft PR #1 on the fork, stacked on eql-demo/tracy-episode. Fruit presets, the classes
-      graph view (UML class diagram from the classes themselves), see-through enclosures of
-      highlighted parts, camera focus on answers, cramera_bridge.demos.fruit_anatomy. The
-      683 MB recording is not committed; the apartment meshes are written per body.
+      Draft PR #1 on the fork, stacked on eql-demo/tracy-episode. Fruit presets, the classes graph
+      view (UML class diagram from the classes themselves), see-through enclosures of highlighted
+      parts, camera focus on answers, cramera_bridge.demos.fruit_anatomy. The 683 MB recording is
+      not committed; the apartment meshes are written per body.
+
+      A lit peel (any part enclosing others) is cut open at its middle so only its rim glows; the
+      thick-peel and on-the-table questions are EQL presets answered in the recorded scene.
 
   - id: query-focused-diagram
     title: "The class diagram focuses on what each EQL query asks about"

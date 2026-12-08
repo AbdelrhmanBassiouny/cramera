@@ -42,6 +42,14 @@ An answer glows in the 3D view and the camera glides onto it. Whatever encloses 
 lit part, such as the peel and flesh around a seed, turns into a faint see-through
 ghost, so seeds and pits show inside their fruit:
 
+A lit part that encloses others, such as a peel around its flesh and seeds, is cut open
+instead: the scene clips its upper half away and lights the part's cut rim, so only the
+peel glows while what it encloses keeps its own colours. Asking
+`peel.where(peel.physical_thickness.value.lower >= 0.003)` lights the orange's and the
+watermelon's peels this way.
+
+![The thick peels, cut open](images/fruit-anatomy/thick-peels.png)
+
 ![Seeds and pits lit up inside their fruits](images/fruit-anatomy/seeds-and-pits.png)
 
 ## The class diagram

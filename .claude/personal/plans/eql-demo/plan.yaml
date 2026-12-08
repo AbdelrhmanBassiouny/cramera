@@ -51,8 +51,14 @@ items:
 
   - id: query-focused-diagram
     title: "The class diagram focuses on what each EQL query asks about"
-    branch: null
+    branch: eql-demo/query-focused-diagram
     track: scenes
+    pull_request_number: 3
+    notes: >
+      Draft PR #3, stacked on eql-demo/fruit-anatomy (#1). The questions panel publishes
+      question:answered with the code and answer; the Classes tab lights the named classes, the
+      answers' classes, the specializations between them and the relationships whose field the query
+      uses, and frames them.
     depends_on: []
     status: in progress
     recommended_model: sonnet

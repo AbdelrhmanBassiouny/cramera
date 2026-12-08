@@ -76,7 +76,7 @@ items:
       query's relationships (for example fruit -> pit, peel -> physical_thickness) as arrows between
       the lit objects in the 3D scene. Builds on question:answered from query-focused-diagram; its
       own PR, stacked on eql-demo/query-focused-diagram.
-    depends_on: []
+    depends_on: [query-focused-diagram]
     status: not started
     recommended_model: opus
     kind: feature

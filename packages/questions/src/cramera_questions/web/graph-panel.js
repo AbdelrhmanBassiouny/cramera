@@ -4,7 +4,8 @@
  * statecharts follows the playback, drawing the chart of the shown frame.
  */
 
-import { GraphViewKey, GraphViewName, MomentKey, StatechartsKey, ViewerEvent } from '../../protocol.js';
+import { GraphNodeKey, GraphViewKey, GraphViewName, MomentKey, StatechartsKey, ViewerEvent } from '../../protocol.js';
+import { ClassDiagramView } from './class-diagram-view.js';
 import { GraphView } from './graph-view.js';
 import { momentAt, NO_CHART_AT_FRAME, NO_MOMENT, statechartView } from './recorded-statechart.js';
 
@@ -15,6 +16,7 @@ export const VIEW_TITLES = Object.freeze({
   [GraphViewName.PLAN]: 'Plan',
   [GraphViewName.STATECHART]: 'Statechart',
   [GraphViewName.KINEMATICS]: 'Kinematics',
+  [GraphViewName.CLASSES]: 'Classes',
 });
 
 // %% panel
@@ -34,7 +36,7 @@ export class GraphPanel {
 
   /**
    * The drawn graph.
-   * @type {GraphView}
+   * @type {GraphView|ClassDiagramView}
    */
   #graph;
 
@@ -85,7 +87,9 @@ export class GraphPanel {
     this.element.className = 'graph-panel';
     this.#message = document.createElement('p');
     this.#message.className = 'graph-empty';
-    this.#graph = new GraphView(document, (identity) => bus.publish(ViewerEvent.ENTITY_HIGHLIGHTED, [identity]));
+    this.#graph = view === GraphViewName.CLASSES
+      ? new ClassDiagramView(document, (node) => bus.publish(ViewerEvent.QUERY_REQUESTED, node[GraphNodeKey.QUERY]))
+      : new GraphView(document, (identity) => bus.publish(ViewerEvent.ENTITY_HIGHLIGHTED, [identity]));
     this.element.append(this.#graph.element, this.#message);
     bus.subscribe(ViewerEvent.FRAME_CHANGED, (frame) => this.showFrame(frame));
   }

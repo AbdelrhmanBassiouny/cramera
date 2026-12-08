@@ -19,6 +19,12 @@ export const HIGHLIGHT_COLOR = 0x00c8ff;
  */
 export const GLOW_INTENSITY = 0.45;
 
+/**
+ * How an object enclosing a highlighted part is seen through: its opacity, and how many
+ * times the part's size it may be at most, so walls and floors stay as they are.
+ */
+export const SeeThrough = Object.freeze({ OPACITY: 0.13, LARGEST_ENCLOSURE: 60 });
+
 // %% matching
 
 /**
@@ -83,6 +89,40 @@ export function glowing(material) {
   return copy;
 }
 
+/**
+ * @param {THREE.Material} material A mesh's material.
+ * @returns {THREE.Material} A faint, see-through copy that hides nothing behind it.
+ */
+export function ghostly(material) {
+  const copy = material.clone();
+  copy.transparent = true;
+  copy.opacity = SeeThrough.OPACITY;
+  copy.depthWrite = false;
+  return copy;
+}
+
+/**
+ * @param {THREE.Object3D} content The shown scene's models and objects.
+ * @param {Array<THREE.Object3D>} parts The highlighted links and object holders.
+ * @returns {Array<THREE.Object3D>} The other links and objects whose box encloses a
+ *   highlighted part's and is at most :data:`SeeThrough.LARGEST_ENCLOSURE` times its
+ *   size, such as the peel and flesh around a seed.
+ */
+export function enclosingParts(content, parts) {
+  const lit = new Set(parts);
+  const inner = parts.map(ownBounds).filter((box) => !box.isEmpty()).map((box) => ({ box, size: box.getSize(new THREE.Vector3()).length() }));
+  const enclosing = [];
+  content.traverse((object) => {
+    const isPart = object.userData?.objectKey !== undefined || object.isURDFLink;
+    if (!isPart || lit.has(object)) return;
+    const box = ownBounds(object);
+    if (box.isEmpty()) return;
+    const size = box.getSize(new THREE.Vector3()).length();
+    if (inner.some((part) => box.containsBox(part.box) && size <= part.size * SeeThrough.LARGEST_ENCLOSURE)) enclosing.push(object);
+  });
+  return enclosing;
+}
+
 // %% highlights
 
 export class SceneHighlights {
@@ -99,7 +139,7 @@ export class SceneHighlights {
   #boxes = [];
 
   /**
-   * The glowing meshes with the materials they had before.
+   * The glowing and see-through meshes with the materials they had before.
    * @type {Array<{mesh: THREE.Mesh, material: THREE.Material|Array<THREE.Material>}>}
    */
   #glows = [];
@@ -119,11 +159,8 @@ export class SceneHighlights {
   show(keys) {
     this.clear();
     const parts = highlightedParts(this.#view.content, keys);
-    for (const mesh of parts.flatMap(ownMeshes)) {
-      if (!mesh.material) continue;
-      this.#glows.push({ mesh, material: mesh.material });
-      mesh.material = Array.isArray(mesh.material) ? mesh.material.map(glowing) : glowing(mesh.material);
-    }
+    this.#restyle(parts.flatMap(ownMeshes), glowing);
+    this.#restyle(enclosingParts(this.#view.content, parts).flatMap(ownMeshes), ghostly);
     for (const group of boxedGroups(parts)) {
       const box = new THREE.Box3Helper(this.#bounds(group), HIGHLIGHT_COLOR);
       this.#view.scene.add(box);
@@ -131,6 +168,19 @@ export class SceneHighlights {
     }
     this.#view.requestRender();
     return parts.length;
+  }
+
+  /**
+   * Give meshes restyled copies of their materials, keeping the materials they had.
+   * @param {Array<THREE.Mesh>} meshes The meshes.
+   * @param {function(THREE.Material): THREE.Material} restyled Makes a restyled copy.
+   */
+  #restyle(meshes, restyled) {
+    for (const mesh of meshes) {
+      if (!mesh.material) continue;
+      this.#glows.push({ mesh, material: mesh.material });
+      mesh.material = Array.isArray(mesh.material) ? mesh.material.map(restyled) : restyled(mesh.material);
+    }
   }
 
   /**

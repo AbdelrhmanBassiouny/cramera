@@ -63,3 +63,12 @@ items:
     status: in progress
     recommended_model: sonnet
     kind: feature
+
+  - id: viewer-query-labels
+    title: "Toggleable labels and relationship arrows in the 3D viewer, pointing at what a query answers"
+    branch: null
+    track: scenes
+    depends_on: []
+    status: not started
+    recommended_model: opus
+    kind: feature

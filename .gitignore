@@ -14,3 +14,7 @@ MUJOCO_LOG.TXT
 # Every bundle keeps the runs recorded into it in its own plan database, which grows
 # with each run and stays out of the repository.
 plans.sqlite
+
+# personal notes and settings, never committed
+CLAUDE.local.md
+.claude/settings.local.json
